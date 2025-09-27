@@ -1,0 +1,20 @@
+{
+  "mode": "hash",
+  "hash_salt_len": 32,
+  "rows_edges_in": 1254,
+  "rows_edges_out": 1254,
+  "rows_nlp_in": 10000,
+  "rows_nlp_out": 10000,
+  "unique_senders_before": 172,
+  "unique_senders_after": 172,
+  "unique_receivers_before": 432,
+  "unique_receivers_after": 432,
+  "redact_counts": {
+    "emails": 8028,
+    "phones": 9976,
+    "urls": 4585,
+    "ips": 46,
+    "cc": 438,
+    "mids": 0
+  }
+}
