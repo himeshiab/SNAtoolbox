@@ -1,0 +1,14 @@
+{
+  "rows_preprocessed": 1254,
+  "unique_senders_raw": 172,
+  "unique_receivers_raw": 432,
+  "timespan_utc_min": "2000-01-08 00:23:00+00:00",
+  "timespan_utc_max": "2002-03-21 18:11:22+00:00",
+  "by_type": {
+    "to(hdr)": 472,
+    "subject_adjacent": 454,
+    "reply(from_hdr)": 240,
+    "cc(hdr)": 84,
+    "reply(on_wrote)": 4
+  }
+}
