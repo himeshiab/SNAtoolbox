@@ -1,0 +1,13 @@
+sender,receiver,weight
+U_0ae56519e3@D_e6eb68a8.example,U_de0fe242e4@D_e6eb68a8.example,3
+U_0ae56519e3@D_e6eb68a8.example,U_f9d15086e4@D_730f33ff.example,1
+U_56be9c91f8@D_9783d9f1.example,U_56be9c91f8@D_9783d9f1.example,3
+U_56be9c91f8@D_9783d9f1.example,U_e169b25c6a@D_f0ab5803.example,3
+U_b089ad95ea@D_e6eb68a8.example,U_3192a08777@D_e6eb68a8.example,1
+U_b4a8a47a20@D_6c0439d5.example,U_0ae56519e3@D_e6eb68a8.example,1
+U_b9686e7421@D_500c1e7f.example,U_0ae56519e3@D_e6eb68a8.example,1
+U_b9686e7421@D_500c1e7f.example,U_b9686e7421@D_500c1e7f.example,3
+U_e7bfdb8cc5@D_e6eb68a8.example,U_17e9db38f5@D_27109026.example,4
+U_e7bfdb8cc5@D_e6eb68a8.example,U_3722a7ff98@D_e6eb68a8.example,2
+U_e7bfdb8cc5@D_e6eb68a8.example,U_806b09ca9d@D_e5976927.example,2
+U_e7bfdb8cc5@D_e6eb68a8.example,U_fa61af4872@D_27109026.example,2
