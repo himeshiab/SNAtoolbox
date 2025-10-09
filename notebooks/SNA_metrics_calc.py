@@ -5,13 +5,14 @@ import os, re
 
 # --- Load all quarterly files in the same folder as this script ---
 script_dir = os.path.dirname(os.path.abspath(__file__))
-csv_files = [f for f in os.listdir(script_dir) if re.match(r"edge_list_\d{4}Q[1-4]\.csv", f)]
+data_dir = os.path.join(script_dir, "data")   # 👈 add this line
+csv_files = [f for f in os.listdir(data_dir) if re.match(r"edge_list_\d{4}Q[1-4]\.csv", f)]
 csv_files.sort()
 
 results = []
 
 for file_name in csv_files:
-    file_path = os.path.join(script_dir, file_name)
+    file_path = os.path.join(data_dir, file_name)
     # period label like "2000 Q1"
     m = re.search(r"edge_list_(\d{4})Q([1-4])\.csv", file_name)
     year, q = int(m.group(1)), int(m.group(2))
