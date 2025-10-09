@@ -14,6 +14,5 @@ pip install pandas
 
 4. Run the Python Scripts
 
-reporting.py
-ai_module.py
-
+python reporting.py
+python ai_module.py
