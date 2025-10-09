@@ -1,0 +1,13 @@
+{
+  "period": "2001 Q4",
+  "html": "/content/drive/MyDrive/Swinburne/TIRP/exports/reports/org_insights_2001_Q4.html",
+  "json": "/content/drive/MyDrive/Swinburne/TIRP/exports/reports/org_insights_2001_Q4.json",
+  "alerts": 3,
+  "betweenness_gini": 0.9575284816685716,
+  "cluster_labels": {
+    "0": "Small-talk / casual reconnect → low-stakes chatter",
+    "1": "Leadership announcements & management changes → executive / structural updates",
+    "2": "Logistics & coordination → operations / scheduling",
+    "3": "Broader political / external commentary → off-topic / culture"
+  }
+}
