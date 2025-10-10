@@ -2,12 +2,15 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
-from dash import Dash, html, dcc, Input, Output
+from dash import Dash, html, dcc, Input, Output, no_update
 from flask import send_from_directory
 
 # ---------- paths ----------
 BASE = Path(__file__).resolve().parent
 INSIGHT_HTML = BASE / "insight_index.html"
+NETWORK_HTML = BASE / "static_network_plotly_signals.html"
+REPORTS_DIR = BASE.parent / "reports"
+EDGE_DIR = BASE.parent / "edge_visuals"  # <- updated folder name
 
 # Load available CSVs
 CANDIDATES = {"predicted_emotions.csv": BASE.parent / "predicted_emotions.csv"}
@@ -75,11 +78,22 @@ def detect_time_col(df: pd.DataFrame):
             return t
     return None
 
-# ---------- helper to build tab1 content (used in validation_layout and callback) ----------
+# ---------- edge visuals helpers ----------
+def list_edge_files():
+    """Return filenames from EDGE_DIR, accepting .html, .htm, or no extension."""
+    if not EDGE_DIR.exists():
+        return []
+    files = []
+    for p in EDGE_DIR.iterdir():
+        if p.is_file():
+            if p.suffix.lower() in {".html", ".htm"} or p.suffix == "":
+                files.append(p.name)
+    return sorted(files, key=str.lower)
+
+# ---------- tab builders ----------
 def render_tab1():
     return html.Div([
         html.H2("SNA Toolbox — Emotions Quick View"),
-
         html.Div([
             html.Label("Choose dataset"),
             dcc.Dropdown(
@@ -89,9 +103,7 @@ def render_tab1():
                 clearable=False
             ),
         ], style={"maxWidth": "420px"}),
-
         html.Div([dcc.Graph(id="bar")], style={"marginTop": "12px"}),
-
         html.Div([
             html.Label("Emotion for time series (optional)"),
             dcc.Dropdown(id="emo", placeholder="Select an emotion after dataset is loaded"),
@@ -99,31 +111,65 @@ def render_tab1():
         ], style={"marginTop": "12px"})
     ], style={"padding": "12px"})
 
-# ---------- app + layouts ----------
+def render_tab3():
+    return html.Div([
+        html.Iframe(
+            id="network-iframe",
+            src="/network/static_network_plotly_signals.html",
+            style={"width": "100%", "height": "600px", "border": "none"}
+        ),
+        html.Hr(),
+        html.Div([
+            html.Label("Edge visuals"),
+            dcc.Dropdown(
+                id="edge-select",
+                options=[],           # filled by callback below
+                value=None,
+                placeholder="Select an edge visual HTML…",
+                clearable=True,
+            )
+        ], style={"maxWidth": "520px", "marginBottom": "12px"}),
+        html.Iframe(
+            id="edge-iframe",
+            src="about:blank",
+            style={"width": "100%", "height": "800px", "border": "none"}
+        )
+    ], style={"padding": "12px"})
+
+# ---------- app + routes ----------
 app = Dash(__name__, suppress_callback_exceptions=True)
 server = app.server
 
-# Serve files from the 'reports' folder (same parent directory as this file)
-REPORTS_DIR = BASE.parent / "reports"
-
+# Serve report files
 @server.route("/reports/<path:filename>")
 def serve_report(filename):
     return send_from_directory(REPORTS_DIR, filename)
 
-# Also serve the index itself under the /reports/ prefix so its relative links work
+# Serve the insight index under /reports/ so relative links inside it work
 @server.route("/reports/insight_index.html")
 def serve_insight_index():
     return send_from_directory(BASE, "insight_index.html")
 
-# Validation layout includes ALL components that callbacks may touch
+# Serve the static network visualisation page under /network/
+@server.route("/network/<path:filename>")
+def serve_network(filename):
+    return send_from_directory(BASE, filename)
+
+# Serve edge visuals folder under /edge_visuals/
+@server.route("/edge_visuals/<path:filename>")
+def serve_edge_visual(filename):
+    return send_from_directory(EDGE_DIR, filename)
+
+# ---------- layouts ----------
 app.validation_layout = html.Div([
     dcc.Tabs(id="tabs", value="tab1", children=[
         dcc.Tab(label="Emotions Quick View", value="tab1"),
         dcc.Tab(label="Organisational Insights Index", value="tab2"),
+        dcc.Tab(label="Network Visualisations", value="tab3"),
     ]),
     html.Div(id="tabs-content"),
 
-    # Include potential tab bodies so IDs exist for validation:
+    # validation content for dynamic IDs
     render_tab1(),
     html.Div([
         html.Iframe(
@@ -132,13 +178,15 @@ app.validation_layout = html.Div([
             style={"width": "100%", "height": "800px", "border": "none"}
         )
     ]),
+    render_tab3(),
 ])
 
-# Actual (dynamic) layout
+# Actual dynamic layout
 app.layout = html.Div([
     dcc.Tabs(id="tabs", value="tab1", children=[
         dcc.Tab(label="Emotions Quick View", value="tab1"),
         dcc.Tab(label="Organisational Insights Index", value="tab2"),
+        dcc.Tab(label="Network Visualisations", value="tab3"),
     ]),
     html.Div(id="tabs-content")
 ])
@@ -148,16 +196,18 @@ app.layout = html.Div([
 def render_tab(tab):
     if tab == "tab1":
         return render_tab1()
-    # tab2: embed the HTML report index via URL so relative links resolve to /reports/
-    return html.Div([
-        html.Iframe(
-            id="insight-iframe",
-            src="/reports/insight_index.html",
-            style={"width": "100%", "height": "800px", "border": "none"}
-        )
-    ])
+    if tab == "tab2":
+        return html.Div([
+            html.Iframe(
+                id="insight-iframe",
+                src="/reports/insight_index.html",
+                style={"width": "100%", "height": "800px", "border": "none"}
+            )
+        ], style={"padding": "12px"})
+    # tab3
+    return render_tab3()
 
-# ---------- callbacks for tab1 ----------
+# ---------- callbacks ----------
 @app.callback(
     Output("bar", "figure"),
     Output("emo", "options"),
@@ -190,7 +240,6 @@ def update_ts(ds_name, emotion):
         return fig
 
     kind, payload = detect_emotion_schema(df)
-    # Weekly bins (start of week)
     bin_time = df[tcol].dt.to_period("W").apply(lambda r: r.start_time)
 
     if emotion is None:
@@ -218,6 +267,30 @@ def update_ts(ds_name, emotion):
     fig = go.Figure()
     fig.update_layout(title="(Emotion/time schema not found — no time series)", height=360)
     return fig
+
+# Refresh edge dropdown when you switch to the Network tab
+@app.callback(
+    Output("edge-select", "options"),
+    Output("edge-select", "value"),
+    Input("tabs", "value"),
+)
+def refresh_edge_list(tab):
+    if tab != "tab3":
+        return no_update, no_update
+    files = list_edge_files()
+    options = [{"label": f, "value": f} for f in files]
+    value = files[0] if files else None
+    return options, value
+
+# Update edge iframe when selection changes
+@app.callback(
+    Output("edge-iframe", "src"),
+    Input("edge-select", "value"),
+)
+def update_edge_iframe(filename):
+    if filename:
+        return f"/edge_visuals/{filename}"
+    return "about:blank"
 
 if __name__ == "__main__":
     app.run(debug=True)
