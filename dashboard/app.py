@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parent
 INSIGHT_HTML = BASE / "insight_index.html"
 NETWORK_HTML = BASE / "static_network_plotly_signals.html"
 REPORTS_DIR = BASE.parent / "reports"
-EDGE_DIR = BASE.parent / "edge_visuals"  # <- updated folder name
+EDGE_DIR = BASE.parent / "edge_visuals"
 
 # Load available CSVs
 CANDIDATES = {"predicted_emotions.csv": BASE.parent / "predicted_emotions.csv"}
