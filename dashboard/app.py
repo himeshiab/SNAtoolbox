@@ -1,19 +1,20 @@
 from pathlib import Path
+import os
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
 from dash import Dash, html, dcc, Input, Output, no_update
 from flask import send_from_directory
 
-# ---------- paths ----------
+# ---------- paths (ALL inside ./dashboard) ----------
 BASE = Path(__file__).resolve().parent
 INSIGHT_HTML = BASE / "insight_index.html"
 NETWORK_HTML = BASE / "static_network_plotly_signals.html"
-REPORTS_DIR = BASE.parent / "reports"
-EDGE_DIR = BASE.parent / "edge_visuals"
+REPORTS_DIR = BASE / "reports"
+EDGE_DIR = BASE / "edge_visuals"
 
-# Load available CSVs
-CANDIDATES = {"predicted_emotions.csv": BASE.parent / "predicted_emotions.csv"}
+# Load available CSVs (look in the SAME folder as app.py)
+CANDIDATES = {"predicted_emotions.csv": BASE / "predicted_emotions.csv"}
 DATASETS = {name: p for name, p in CANDIDATES.items() if p.exists()}
 
 # ---------- utility functions ----------
@@ -26,51 +27,72 @@ def load_df(path: Path) -> pd.DataFrame:
     return df
 
 def detect_emotion_schema(df: pd.DataFrame):
+    """
+    Detect emotion representation type in the dataset:
+    - 'categorical' if an emotion label column exists.
+    - 'onehot' if there are multiple numeric emotion columns (0–1).
+    - 'none' otherwise.
+    """
     preferred = ["emotion", "label", "predicted_emotion", "primary_emotion", "dominant_emotion"]
     for c in preferred:
         if c in df.columns:
             return ("categorical", c)
-    for c in df.columns:
-        s = df[c]
-        if s.dtype == "object" or pd.api.types.is_categorical_dtype(s):
-            if 3 <= s.nunique(dropna=True) <= 120:
-                return ("categorical", c)
+
+    # --- Detect one-hot encoded emotions (0/1 or probability) ---
     num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
-    cand = []
+    # Usually there will be many 0/1 numeric columns
+    candidate_onehots = []
     for c in num_cols:
         s = df[c].dropna()
         if len(s) == 0:
             continue
-        q1, q99 = np.nanquantile(s, 0.01), np.nanquantile(s, 0.99)
+        # Values typically between 0 and 1
+        q1, q99 = np.nanquantile(s, [0.01, 0.99])
         if 0.0 <= q1 and q99 <= 1.0:
-            cand.append(c)
-    if len(cand) >= 5:
-        return ("onehot", cand)
+            candidate_onehots.append(c)
+
+    # Require at least 5 candidate numeric columns to be considered one-hot emotion set
+    if len(candidate_onehots) >= 5:
+        return ("onehot", candidate_onehots)
+
     return ("none", None)
 
+
 def bar_figure_for_emotions(df: pd.DataFrame):
+    """
+    Build the top-15 bar chart for either categorical or one-hot emotions.
+    """
     kind, payload = detect_emotion_schema(df)
+
     if kind == "categorical":
         col = payload
         top = df[col].astype(str).value_counts().head(15)
         fig = go.Figure(go.Bar(x=top.index.tolist(), y=top.values.tolist(), name=col))
-        fig.update_layout(title=f"Top-15 emotions by '{col}'", xaxis_title=col, yaxis_title="Count", height=420)
+        fig.update_layout(
+            title=f"Top-15 emotions by '{col}'",
+            xaxis_title=col,
+            yaxis_title="Count",
+            height=420,
+        )
         return fig, top.index.astype(str).tolist(), ("categorical", col)
-    if kind == "onehot":
+
+    elif kind == "onehot":
         cols = payload
         sums = df[cols].sum().sort_values(ascending=False).head(15)
         fig = go.Figure(go.Bar(x=sums.index.tolist(), y=sums.values.tolist(), name="sum"))
-        fig.update_layout(title="Top-15 emotions (sum of one-hot/prob columns)", xaxis_title="Emotion", yaxis_title="Sum", height=420)
+        fig.update_layout(
+            title="Top-15 emotions (sum of one-hot/prob columns)",
+            xaxis_title="Emotion",
+            yaxis_title="Sum",
+            height=420,
+        )
         return fig, sums.index.astype(str).tolist(), ("onehot", cols)
-    num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
+
+    # No valid emotion data found
     fig = go.Figure()
-    if num_cols:
-        col = num_cols[0]
-        fig.add_trace(go.Histogram(x=df[col], nbinsx=40, name=col))
-        fig.update_layout(title=f"Histogram of '{col}'", xaxis_title=col, yaxis_title="Frequency", height=420)
-    else:
-        fig.update_layout(title="No plottable columns found", height=420)
+    fig.update_layout(title="No emotion data detected", height=420)
     return fig, [], ("none", None)
+
 
 def detect_time_col(df: pd.DataFrame):
     for t in ("timestamp", "time", "date", "datetime", "week", "created_at"):
@@ -140,22 +162,18 @@ def render_tab3():
 app = Dash(__name__, suppress_callback_exceptions=True)
 server = app.server
 
-# Serve report files
 @server.route("/reports/<path:filename>")
 def serve_report(filename):
     return send_from_directory(REPORTS_DIR, filename)
 
-# Serve the insight index under /reports/ so relative links inside it work
 @server.route("/reports/insight_index.html")
 def serve_insight_index():
     return send_from_directory(BASE, "insight_index.html")
 
-# Serve the static network visualisation page under /network/
 @server.route("/network/<path:filename>")
 def serve_network(filename):
     return send_from_directory(BASE, filename)
 
-# Serve edge visuals folder under /edge_visuals/
 @server.route("/edge_visuals/<path:filename>")
 def serve_edge_visual(filename):
     return send_from_directory(EDGE_DIR, filename)
@@ -168,8 +186,6 @@ app.validation_layout = html.Div([
         dcc.Tab(label="Network Visualisations", value="tab3"),
     ]),
     html.Div(id="tabs-content"),
-
-    # validation content for dynamic IDs
     render_tab1(),
     html.Div([
         html.Iframe(
@@ -181,7 +197,6 @@ app.validation_layout = html.Div([
     render_tab3(),
 ])
 
-# Actual dynamic layout
 app.layout = html.Div([
     dcc.Tabs(id="tabs", value="tab1", children=[
         dcc.Tab(label="Emotions Quick View", value="tab1"),
@@ -204,7 +219,6 @@ def render_tab(tab):
                 style={"width": "100%", "height": "800px", "border": "none"}
             )
         ], style={"padding": "12px"})
-    # tab3
     return render_tab3()
 
 # ---------- callbacks ----------
@@ -268,7 +282,6 @@ def update_ts(ds_name, emotion):
     fig.update_layout(title="(Emotion/time schema not found — no time series)", height=360)
     return fig
 
-# Refresh edge dropdown when you switch to the Network tab
 @app.callback(
     Output("edge-select", "options"),
     Output("edge-select", "value"),
@@ -282,7 +295,6 @@ def refresh_edge_list(tab):
     value = files[0] if files else None
     return options, value
 
-# Update edge iframe when selection changes
 @app.callback(
     Output("edge-iframe", "src"),
     Input("edge-select", "value"),
@@ -293,4 +305,5 @@ def update_edge_iframe(filename):
     return "about:blank"
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Docker-friendly defaults
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 8050)), debug=False)

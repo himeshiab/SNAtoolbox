@@ -1,7 +1,7 @@
 {
   "period": "2000 Q1",
-  "html": "/content/drive/MyDrive/Swinburne/TIRP/exports/reports/org_insights_2000_Q1.html",
-  "json": "/content/drive/MyDrive/Swinburne/TIRP/exports/reports/org_insights_2000_Q1.json",
+  "html": "C:/Swinburne University/Technology Innovation Research and Project/project/dashboard/reports/org_insights_2000_Q1.html",
+  "json": "C:/Swinburne University/Technology Innovation Research and Project/project/dashboard/reports/org_insights_2000_Q1.json",
   "alerts": 0,
   "betweenness_gini": 0.0,
   "cluster_labels": {

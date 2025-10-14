@@ -1,9 +1,9 @@
 {
-  "period": "2001 Q2",
-  "html": "/content/drive/MyDrive/Swinburne/TIRP/exports/reports/org_insights_2001_Q2.html",
-  "json": "/content/drive/MyDrive/Swinburne/TIRP/exports/reports/org_insights_2001_Q2.json",
-  "alerts": 1,
-  "betweenness_gini": 0.943493844475612,
+  "period": "2000 Q1",
+  "html": "C:/Swinburne University/Technology Innovation Research and Project/project/dashboard/reports/org_insights_2001_Q2.html",
+  "json": "C:/Swinburne University/Technology Innovation Research and Project/project/dashboard/reports/org_insights_2001_Q2.json",
+  "alerts": 0,
+  "betweenness_gini": 0.0,
   "cluster_labels": {
     "0": "Small-talk / casual reconnect → low-stakes chatter",
     "1": "Leadership announcements & management changes → executive / structural updates",
