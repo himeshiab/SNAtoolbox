@@ -1,91 +1,94 @@
+# ... your existing imports and setup ...
 import pandas as pd
 import networkx as nx
 import matplotlib.pyplot as plt
 import os, re
 
-# --- Load all quarterly files in the same folder as this script ---
+# --- Load all quarterly files ...
 script_dir = os.path.dirname(os.path.abspath(__file__))
-data_dir = os.path.join(script_dir, "data")   # 👈 add this line
+data_dir = os.path.join(script_dir, "data")
 csv_files = [f for f in os.listdir(data_dir) if re.match(r"edge_list_\d{4}Q[1-4]\.csv", f)]
 csv_files.sort()
 
 results = []
+node_rows = []   # <-- NEW: collect per-node metrics across all periods
 
 for file_name in csv_files:
     file_path = os.path.join(data_dir, file_name)
-    # period label like "2000 Q1"
     m = re.search(r"edge_list_(\d{4})Q([1-4])\.csv", file_name)
     year, q = int(m.group(1)), int(m.group(2))
     period_label = f"{year} Q{q}"
 
-    # --- read sender/receiver/weight (weight = email count in the quarter) ---
-    df = pd.read_csv(file_path, usecols=['sender', 'receiver', 'weight'])
+    df = pd.read_csv(file_path, usecols=["sender","receiver","weight"])
+    df = df.groupby(["sender","receiver"], as_index=False)["weight"].sum()
 
-    # if duplicates exist, sum them (safe even if already aggregated)
-    df = df.groupby(['sender', 'receiver'], as_index=False)['weight'].sum()
+    edge_events = int(df["weight"].sum())
+    unique_edges = int(len(df))
 
-    # totals
-    edge_events = int(df['weight'].sum())      # <-- total emails (what you expect as "edges")
-    unique_edges = int(len(df))                # unique sender-receiver pairs
-
-    # --- build weighted graph ---
+    # --- build weighted undirected graph ---
     G = nx.Graph()
     for _, row in df.iterrows():
-        w = float(row['weight'])
-        # store both "weight" (strength) and "distance" (for shortest paths)
-        G.add_edge(row['sender'], row['receiver'], weight=w, distance=(1.0 / w))
+        w = float(row["weight"])
+        G.add_edge(row["sender"], row["receiver"], weight=w, distance=(1.0 / w))
 
     n = G.number_of_nodes()
 
-    # --- metrics ---
-    # density (unique) = 2m / n(n-1); event-density counts email events instead of unique ties
+    # --- org-level metrics (kept as-is) ---
     density_unique = nx.density(G)
     density_events = (2 * edge_events) / (n * (n - 1)) if n > 1 else 0.0
+    avg_clustering = nx.average_clustering(G, weight="weight")
 
-    # weighted clustering (uses tie strength)
-    avg_clustering = nx.average_clustering(G, weight='weight')
-
-    # weighted degree centrality (normalize by total event volume 2*edge_events)
-    deg_w = dict(G.degree(weight='weight'))
+    deg_w = dict(G.degree(weight="weight"))  # sum of weights per node
     denom = 2 * edge_events if edge_events > 0 else 1
     degree_centrality_w = {u: dw / denom for u, dw in deg_w.items()}
 
-    # betweenness: if weights are strengths, pass "distance" (1/weight) so stronger ties are shorter
-    betweenness = nx.betweenness_centrality(G, normalized=True, weight='distance')
+    betweenness = nx.betweenness_centrality(G, normalized=True, weight="distance")
+    try:
+        eigen = nx.eigenvector_centrality_numpy(G, weight="weight")
+    except Exception:
+        eigen = {u: 0.0 for u in G.nodes()}
 
     results.append({
         "period": period_label,
         "nodes": n,
-        "edges": edge_events,                 # <-- now equals sum of weights (e.g., 9 for your Q1 example)
-        "unique_edges": unique_edges,         # (optional) keep for reference
-        "density_unique": density_unique,     # classic density on unique ties
-        "density_events": density_events,     # event-based density using email counts
+        "edges": edge_events,
+        "unique_edges": unique_edges,
+        "density_unique": density_unique,
+        "density_events": density_events,
         "avg_clustering": avg_clustering,
         "max_degree": max(degree_centrality_w.values()) if degree_centrality_w else 0.0,
         "max_betweenness": max(betweenness.values()) if betweenness else 0.0,
     })
 
-# --- table & plot ---
-metrics_df = pd.DataFrame(results).sort_values(
-    by=['period'], key=lambda s: s.str.extract(r'(\d{4}) Q([1-4])').astype(int).apply(tuple, axis=1)
-)
+    # --- NEW: node-level rows for this period ---
+    clust_node = nx.clustering(G, weight="weight")
+    for u in G.nodes():
+        node_rows.append({
+            "period": period_label,
+            "node_id": str(u).strip().lower(),
+            # match your Insights expectations:
+            "degree": float(deg_w.get(u, 0.0)),                # weighted degree (sum of weights)
+            "betweenness": float(betweenness.get(u, 0.0)),     # normalized betweenness
+            "eigenvector": float(eigen.get(u, 0.0)),           # eigenvector centrality
+            "clustering": float(clust_node.get(u, 0.0)),       # local weighted clustering
+            # optional placeholders for compatibility
+            "in_degree": 0.0,
+            "out_degree": 0.0,
+            "msgs_sent": 0,
+            "msgs_recv": 0,
+            "community_id": -1
+        })
 
-pd.set_option("display.max_rows", None)
-print(metrics_df)
-
-# --- Export metrics to CSV ---
+# --- Save org-level table (existing) ---
+metrics_df = pd.DataFrame(results).sort_values("period")
+#out_dir = os.path.join(script_dir, "artifacts")
+#os.makedirs(out_dir, exist_ok=True)
 output_path = os.path.join(script_dir, "output_metrics.csv")
 metrics_df.to_csv(output_path, index=False)
 print(f"\n✅ Metrics table saved to: {output_path}")
 
-
-plt.figure(figsize=(12,6))
-plt.plot(metrics_df['period'], metrics_df['density_events'], marker='o', label="Density (events)")
-plt.plot(metrics_df['period'], metrics_df['avg_clustering'], marker='s', label="Clustering (weighted)")
-plt.xticks(rotation=45, ha="right")
-plt.legend()
-plt.xlabel("Period (Quarter)")
-plt.ylabel("Metric Value")
-plt.title("Quarterly Network Metrics (weights = email counts)")
-plt.tight_layout()
-plt.show()
+# --- NEW: Save combined node-level table (for Insights) ---
+node_df = pd.DataFrame(node_rows)
+node_out = os.path.join(script_dir, "node_metrics.csv")
+node_df.to_csv(node_out, index=False)
+print(f"✅ Node metrics saved to: {node_out} ({len(node_df)} rows, {node_df['node_id'].nunique()} nodes across {node_df['period'].nunique()} periods)")
