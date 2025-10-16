@@ -69,8 +69,9 @@
     "tfidf_min_df": 5,
     "ngram_max": 2,
     "alpha": 0.0001,
-    "force_one_label": false
+    "force_one_label": false,
+    "seed": 42
   },
-  "fitted_at": "2025-10-16T21:51:13.585265Z",
+  "fitted_at": "2025-10-16T22:16:00.122477Z",
   "artifact": "goemotions_model.joblib"
 }
