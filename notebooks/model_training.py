@@ -1,37 +1,20 @@
 #!/usr/bin/env python3
 """
-Train a multilabel GoEmotions sentiment model (production-ready, one-time run).
+Train a multilabel GoEmotions sentiment model (production-ready, one-time run)
+with all settings embedded so you can just run `python train_goemotions.py`.
 
 Pipeline:
-1) Load all CSVs matching goemotions_*.csv from --data_dir
-2) Drop rows with example_very_unclear == True
-3) Build OOF (out-of-fold) probabilities via MultilabelStratifiedKFold
-   using TF-IDF + OneVsRest(SGDClassifier(loss="log_loss")) with your chosen params
-4) Tune per-label thresholds from OOF probabilities to maximize F1
-5) Compute honest OOF metrics and a classification report
+1) Load goemotions_*.csv from DATA_DIR
+2) Drop rows with example_very_unclear == True (if present)
+3) Build OOF probabilities via MultilabelStratifiedKFold using TF-IDF + OneVsRest(SGDClassifier)
+4) Tune per-label thresholds from OOF probabilities (maximize F1)
+5) Compute honest OOF metrics & report
 6) Refit on 100% of the data with the same vectorizer/classifier
-7) Save model bundle (vectorizer, classifier, thresholds, label names, metrics) to ./models
-
-Usage:
-    python train_goemotions.py --data_dir /path/to/data --models_dir ./models
-
-Key flags:
-    --n_splits 5              # folds for OOF CV
-    --tfidf_max_features 100000
-    --tfidf_min_df 5
-    --ngram_max 2             # word n-grams: (1, ngram_max)
-    --alpha 1e-4              # SGD l2 strength
-    --force_one_label         # optional: guarantee at least one label per sample at predict-time metrics (OOF only)
-    --seed 42
-
-Defaults:
-    data_dir:   ./data
-    models_dir: ./models
+7) Save model bundle + meta + OOF report into MODELS_DIR
 """
 
 from __future__ import annotations
 
-import argparse
 import glob
 import json
 from datetime import datetime
@@ -46,7 +29,28 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import SGDClassifier
 from sklearn.metrics import classification_report, f1_score, precision_recall_curve
 from sklearn.multiclass import OneVsRestClassifier
-from sklearn.model_selection import train_test_split
+
+# =========================
+# Embedded "no-flag" config
+# =========================
+DATA_DIR = Path("./data")
+MODELS_DIR = Path("./models")
+
+SEED = 42
+N_SPLITS = 5
+
+# Vectorizer / model knobs
+TFIDF_MAX_FEATURES = 100_000
+TFIDF_MIN_DF = 5
+NGRAM_MAX = 2          # word n-grams: (1, NGRAM_MAX)
+SGD_ALPHA = 1e-4
+
+# Behavior toggles
+FORCE_ONE_LABEL = False  # set True if you require at least one positive per sample in OOF metrics
+
+# If your CSV schema has labels starting after column index 9, keep this.
+# Otherwise, change to the correct slice, or list your label columns explicitly.
+LABEL_START_COL_INDEX = 9
 
 
 # -----------------------------
@@ -72,10 +76,7 @@ def load_goemotions(data_dir: Path) -> pd.DataFrame:
     else:
         df = df_raw.copy()
 
-    # Expect 'text' and label columns (label cols typically start after metadata cols)
-    # If your schema differs, adjust this slice accordingly:
-    # Here we assume label columns start at index 9 as in your previous script.
-    label_cols = list(df.columns[9:])
+    label_cols = list(df.columns[LABEL_START_COL_INDEX:])
     required = ["text"] + label_cols
     for col in required:
         if col not in df.columns:
@@ -102,8 +103,7 @@ def tune_thresholds_from_scores(y_true: np.ndarray, proba: np.ndarray) -> np.nda
     for i in range(L):
         try:
             p, r, thr = precision_recall_curve(y_true[:, i], proba[:, i])
-            # precision_recall_curve returns len(thr)+1 pairs for P/R.
-            # Let j be the argmax F1 over the P/R points, then map to a threshold index j-1 (clamped).
+            # precision_recall_curve gives len(thr)+1 points for P/R.
             f1 = (2 * p * r) / (p + r + 1e-12)
             j = int(np.nanargmax(f1))
             if len(thr) > 0:
@@ -119,8 +119,8 @@ def crossval_oof_probs(
     *,
     make_vectorizer,
     make_clf,
-    n_splits: int = 5,
-    seed: int = 42,
+    n_splits: int,
+    seed: int,
 ) -> Tuple[np.ndarray, List[Tuple[float, float]]]:
     """
     Produce out-of-fold probabilities for the entire dataset using MultilabelStratifiedKFold.
@@ -225,58 +225,34 @@ def save_model_bundle(
 
 
 # -----------------------------
-# CLI / Main
+# Main
 # -----------------------------
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Train GoEmotions multilabel sentiment model (prod-ready).")
-    parser.add_argument("--data_dir", type=str, default="./data", help="Directory containing goemotions_*.csv")
-    parser.add_argument("--models_dir", type=str, default="./models", help="Output directory for saved model")
-    parser.add_argument("--seed", type=int, default=42, help="Random seed")
-
-    # Vectorizer / model knobs
-    parser.add_argument("--n_splits", type=int, default=5, help="Number of CV folds for OOF")
-    parser.add_argument("--tfidf_max_features", type=int, default=100_000, help="Max TF-IDF features")
-    parser.add_argument("--tfidf_min_df", type=int, default=5, help="Min document frequency for TF-IDF")
-    parser.add_argument("--ngram_max", type=int, default=2, help="Use word n-grams (1, ngram_max)")
-    parser.add_argument("--alpha", type=float, default=1e-4, help="SGDClassifier alpha (L2 strength)")
-
-    # Behavior toggles
-    parser.add_argument("--force_one_label", action="store_true",
-                        help="Ensure at least one label per sample when computing OOF metrics/preds.")
-    return parser.parse_args()
-
-
 def main() -> None:
-    args = parse_args()
-    data_dir = Path(args.data_dir)
-    models_dir = Path(args.models_dir)
-
     # 1) Load data
-    data = load_goemotions(data_dir)
+    data = load_goemotions(DATA_DIR)
     X_text = data["text"].astype(str).values
     Y = data.drop(columns=["text"]).astype(int).values
     label_names = list(data.columns[1:])
 
-    # Builders use args so OOF and final refit are fully aligned
+    # Builders (aligned for OOF and final refit)
     def make_vectorizer() -> TfidfVectorizer:
         return TfidfVectorizer(
-            max_features=args.tfidf_max_features,
-            min_df=args.tfidf_min_df,
-            ngram_range=(1, args.ngram_max),
+            max_features=TFIDF_MAX_FEATURES,
+            min_df=TFIDF_MIN_DF,
+            ngram_range=(1, NGRAM_MAX),
             stop_words="english",
             lowercase=True,
         )
 
     def make_clf() -> OneVsRestClassifier:
-        # log_loss gives predict_proba; balanced often helps multilabel skew
         base = SGDClassifier(
             loss="log_loss",
-            alpha=args.alpha,
+            alpha=SGD_ALPHA,
             penalty="l2",
             class_weight="balanced",
             max_iter=1000,
             tol=1e-4,
-            random_state=args.seed,
+            random_state=SEED,
         )
         return OneVsRestClassifier(base, n_jobs=None)
 
@@ -286,8 +262,8 @@ def main() -> None:
         Y,
         make_vectorizer=make_vectorizer,
         make_clf=make_clf,
-        n_splits=args.n_splits,
-        seed=args.seed,
+        n_splits=N_SPLITS,
+        seed=SEED,
     )
 
     # 3) Tune thresholds from OOF
@@ -297,7 +273,7 @@ def main() -> None:
 
     # 4) Compute honest OOF metrics & report with tuned thresholds
     y_pred_oof = (oof_proba >= thresholds).astype(int)
-    if args.force_one_label:
+    if FORCE_ONE_LABEL:
         y_pred_oof = ensure_at_least_one_label(y_pred_oof, oof_proba)
 
     oof_micro = f1_score(Y, y_pred_oof, average="micro", zero_division=0)
@@ -325,7 +301,7 @@ def main() -> None:
 
     # 6) Save bundle + meta + OOF report
     save_model_bundle(
-        models_dir,
+        MODELS_DIR,
         vectorizer=vectorizer,
         clf=clf,
         thresholds=thresholds,
@@ -335,12 +311,13 @@ def main() -> None:
             "cv_macro_f1_mean_at_0.5": cv_macro_mean,
             "oof_micro_f1_tuned": float(oof_micro),
             "oof_macro_f1_tuned": float(oof_macro),
-            "n_splits": args.n_splits,
-            "tfidf_max_features": args.tfidf_max_features,
-            "tfidf_min_df": args.tfidf_min_df,
-            "ngram_max": args.ngram_max,
-            "alpha": args.alpha,
-            "force_one_label": bool(args.force_one_label),
+            "n_splits": N_SPLITS,
+            "tfidf_max_features": TFIDF_MAX_FEATURES,
+            "tfidf_min_df": TFIDF_MIN_DF,
+            "ngram_max": NGRAM_MAX,
+            "alpha": SGD_ALPHA,
+            "force_one_label": bool(FORCE_ONE_LABEL),
+            "seed": SEED,
         },
         report=report,
     )
