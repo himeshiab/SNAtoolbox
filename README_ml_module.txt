@@ -1,20 +1,35 @@
-1. Save the goemotions datasets in a folder as training_data inside the same folder as the script
-Link:https://github.com/TIRP-Avengers/SNAtoolbox/tree/main/data
+1. Folder structure of the module
+parent_folder/
+├─ models/                           (will be created after running model_training.py)
+│  └─ goemotions_model.joblib        # trained bundle (will be created after running model_training.py)
+├─ data/
+│  ├─ edge_list_2000Q1.csv
+│  ├─ edge_list_2000Q2.csv
+│  ├─ ...
+│  ├─ goemotions_1
+│  ├─ goemotions_2
+│  └─ goemotions_3
+├─ messages_nlp_corpus_priv.csv 
+├─ messages_preprocessed_public.csv
+├─ model_training.py                 # trains a model on goemotions data and produces go_emotions_model.joblib
+├─ ai_module.py                      # runs the module with the trained model and produces insight csv files
+├─ sna_metrics_calc.py               # builds node_metrics.csv from /data/ edge lists
+├─ run_insights.py                   # scoring, signals, clustering, semantic components
+└─ reporting.py                      # interactive report (Dash + Plotly)
 
-2. Save the processed data and requirements inside the same folder as the script
-Link: https://github.com/TIRP-Avengers/SNAtoolbox/blob/main/data/processed/messages_nlp_corpus_priv.csv
-Link: https://github.com/TIRP-Avengers/SNAtoolbox/blob/main/data/processed/messages_preprocessed_public.csv
-https://github.com/TIRP-Avengers/SNAtoolbox/blob/main/requirements.txt
 
 3. Install Required Python Modules
 
-pip install -r requirements.txt
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m spacy download en_core_web_md
+pip install -U pandas numpy scikit-learn joblib matplotlib
+pip install -U plotly dash dash-table
+pip install -U networkx jinja2
 
 4. Run the Python Scripts
 
-python reporting.py
-python ai_module.py
+python sna_metrics.cal.py         # creates node metrics
+python model_training.py          # creates the model.joblib
+python ai_module.py               # creates the insight csv files
+python reporting.py               # runs the intereactive dashboard using insight csv files
+
 
 
