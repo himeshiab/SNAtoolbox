@@ -7,7 +7,6 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import joblib
-from reporting import generate_reports_from_enriched
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
@@ -496,20 +495,6 @@ def main():
     joint   = cluster_period_states_joint(clustered, sem_df, k=CLUSTER_K, min_nodes=MIN_NODES)
     joint.to_csv(OUT_ENRICHED_JOINT, index=False)
     print(f"💾 Saved enriched+JOINT-clusters → {OUT_ENRICHED_JOINT} (rows={len(joint)})")
-
-    # --- reports ---
-    if generate_reports_from_enriched:
-        enriched_for_reports = OUT_ENRICHED_JOINT if os.path.exists(OUT_ENRICHED_JOINT) else OUT_ENRICHED
-        print(f"🗂️ Building reports from: {enriched_for_reports}")
-        generate_reports_from_enriched(
-            enriched_csv=enriched_for_reports,
-            report_dir="./reports",
-            title_prefix="Organisational Insights — Executive Report",
-            make_index_html=True,
-            overrides=None,  # or pass your CLUSTER_INTERPRET overrides dict here
-        )
-    else:
-        print("ℹ️ reporting.py not available — skipping report generation.")
         
     print("🎉 Done.")
 
