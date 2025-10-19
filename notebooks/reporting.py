@@ -9,7 +9,10 @@ import dash
 from dash import Dash, html, dcc, Input, Output, State, dash_table
 import plotly.express as px
 import plotly.graph_objects as go
-import networkx as nx  # NEW: for the SNA layout
+import plotly.io as pio
+import networkx as nx
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import NearestNeighbors
 
 # --------------------------
 # Config / input files
@@ -21,6 +24,8 @@ CSV_NODE_METRICS   = "./node_metrics.csv"
 
 APP_TITLE = "Organisational Insights — Interactive Reports"
 DEFAULT_K = 4  # for legends; not used for clustering itself
+
+STATIC_OUT_DIR = "./reports_html"   # <- NEW: where static HTML pages go
 
 # --------------------------
 # Helpers
@@ -165,6 +170,14 @@ def cluster_size_series(enriched: pd.DataFrame, p: str):
     s.index.name = "cluster"
     return s
 
+def cluster_labels_for_period(enriched: pd.DataFrame, p: str):
+    """Return sorted list of cluster labels present in period."""
+    label_col = "state_label_joint" if "state_label_joint" in enriched.columns else "state_label"
+    dfp = enriched[enriched["period"] == p]
+    if dfp.empty or label_col not in dfp.columns:
+        return []
+    return sorted(dfp[label_col].dropna().astype(int).unique().tolist())
+
 def nodes_for_cluster(enriched: pd.DataFrame, p: str, cluster_label: int):
     label_col = "state_label_joint" if "state_label_joint" in enriched.columns else "state_label"
     dfp = enriched[(enriched["period"] == p) & (enriched[label_col] == cluster_label)].copy()
@@ -174,45 +187,54 @@ def nodes_for_cluster(enriched: pd.DataFrame, p: str, cluster_label: int):
     out = dfp[keep].sort_values("betweenness", ascending=False)
     return out
 
-# --------- NEW: SNA from behavioural clusters via kNN in feature space ---------
+# --------- kNN in feature space (reused) ---------
 def _cluster_feature_matrix(enriched: pd.DataFrame, p: str, cluster_label: int) -> pd.DataFrame:
     label_col = "state_label_joint" if "state_label_joint" in enriched.columns else "state_label"
     dfp = enriched[(enriched["period"] == p) & (enriched[label_col] == cluster_label)].copy()
-    # use same families of features as clustering (z-scores + rates + semantics if present)
     sna_z  = [c for c in dfp.columns if c.endswith("_z")]
     rates  = [c for c in ["positive_engagement_rate","conflict_rate","stress_burnout_rate","disengagement_rate"] if c in dfp.columns]
     sems   = [c for c in dfp.columns if c.startswith("sem_")]
     feats  = sna_z + rates + sems
     if not feats:
-        return pd.DataFrame(columns=["node_id"])  # fallback
+        return pd.DataFrame(columns=["node_id"])
     X = dfp[["node_id"] + feats].replace([np.inf, -np.inf], np.nan).fillna(0.0)
     return X
 
 def _knn_edges_from_features(df_feats: pd.DataFrame, k: int = 3):
     """
     Build undirected k-NN edges among rows (excluding self).
-    Returns list of (u, v).
+    Returns list of (u, v). Safe for very small sets.
     """
     if df_feats.empty:
         return []
-    from sklearn.preprocessing import StandardScaler
-    from sklearn.neighbors import NearestNeighbors
+
     node_ids = df_feats["node_id"].tolist()
+    n = len(node_ids)
+    if n <= 1:
+        # Nothing to connect
+        return []
+
     X = df_feats.drop(columns=["node_id"]).values
     Xs = StandardScaler().fit_transform(X)
-    k_eff = min(k+1, max(2, len(node_ids)))  # +1 for self; cap
+
+    # For n samples, the largest sensible neighbor setting is n (including self).
+    # We'll ask for self + up to k neighbors, but cap at n.
+    k_eff = min(k + 1, n)  # include self; sklearn will handle the exact count
+
     nn = NearestNeighbors(n_neighbors=k_eff, metric="euclidean").fit(Xs)
-    dists, idxs = nn.kneighbors(Xs)
+    _, idxs = nn.kneighbors(Xs)
+
     edges = set()
     for i, neigh in enumerate(idxs):
         u = node_ids[i]
         for j in neigh:
             if i == j:
-                continue
+                continue  # drop self
             v = node_ids[j]
             a, b = (u, v) if u < v else (v, u)
             edges.add((a, b))
     return list(edges)
+
 
 def make_cluster_network_figure(enriched: pd.DataFrame, p: str, cluster_label: int, k_nn: int = 3) -> go.Figure:
     feats = _cluster_feature_matrix(enriched, p, cluster_label)
@@ -228,64 +250,214 @@ def make_cluster_network_figure(enriched: pd.DataFrame, p: str, cluster_label: i
     G.add_nodes_from(nodes)
     G.add_edges_from(edges)
 
-    # Layout (spring)
-    pos = nx.spring_layout(G, seed=42, k=None)  # auto-k
+    pos = nx.spring_layout(G, seed=42, k=None)
 
-    # Node attributes for size/color (use betweenness as size if available)
     dfp = enriched[(enriched["period"] == p) & (enriched[("state_label_joint" if "state_label_joint" in enriched.columns else "state_label")] == cluster_label)]
     bet_map = {r["node_id"]: float(r.get("betweenness", 0.0)) for _, r in dfp.iterrows()}
     deg_map = dict(G.degree())
     sizes = []
-    colors = []
     for n in G.nodes():
-        # size by betweenness (fallback to degree)
         size = 10 + 30 * (bet_map.get(n, 0.0) / (max(bet_map.values()) + 1e-9)) if bet_map else 10 + 2*deg_map.get(n, 1)
         sizes.append(size)
-        colors.append(deg_map.get(n, 1))
 
-    # Edge traces
     edge_x, edge_y = [], []
     for u, v in G.edges():
-        x0, y0 = pos[u]
-        x1, y1 = pos[v]
-        edge_x += [x0, x1, None]
-        edge_y += [y0, y1, None]
-    edge_trace = go.Scatter(
-        x=edge_x, y=edge_y,
-        line=dict(width=1),
-        hoverinfo="none",
-        mode="lines",
-        name="edges"
-    )
+        x0, y0 = pos[u]; x1, y1 = pos[v]
+        edge_x += [x0, x1, None]; edge_y += [y0, y1, None]
+    edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=1), hoverinfo="none", mode="lines", name="edges")
 
-    # Node trace
     node_x, node_y, texts = [], [], []
     for n in G.nodes():
         x, y = pos[n]
-        node_x.append(x); node_y.append(y)
-        texts.append(n)
+        node_x.append(x); node_y.append(y); texts.append(n)
     node_trace = go.Scatter(
-        x=node_x, y=node_y,
-        mode="markers+text",
-        textposition="top center",
-        textfont=dict(size=10),
-        text=[None]*len(texts),  # hide labels by default; keep hover clean
-        hovertext=texts,
-        hoverinfo="text",
-        marker=dict(size=sizes),
-        name="nodes"
+        x=node_x, y=node_y, mode="markers", hovertext=texts, hoverinfo="text",
+        marker=dict(size=sizes, color="#636EFA", line=dict(width=0.5, color="#333"))
     )
 
     fig = go.Figure(data=[edge_trace, node_trace])
     fig.update_layout(
         title=f"Cluster {cluster_label} — kNN SNA (feature-space)",
-        margin=dict(l=0, r=0, t=28, b=0),
-        showlegend=False,
-        height=420,
-        xaxis=dict(visible=False),
-        yaxis=dict(visible=False)
+        margin=dict(l=0, r=0, t=28, b=0), showlegend=False, height=420,
+        xaxis=dict(visible=False), yaxis=dict(visible=False)
     )
     return fig
+
+# ---------- NEW: one network with ALL clusters shown ----------
+def make_period_network_all_clusters(enriched: pd.DataFrame, p: str, k_nn: int = 3) -> go.Figure:
+    label_col = "state_label_joint" if "state_label_joint" in enriched.columns else "state_label"
+    clusters = cluster_labels_for_period(enriched, p)
+    if not clusters:
+        return go.Figure()
+
+    # Build subgraphs per cluster, then combine
+    G = nx.Graph()
+    cluster_of = {}  # node -> cluster
+    for cl in clusters:
+        feats = _cluster_feature_matrix(enriched, p, cl)
+        if feats.empty:
+            continue
+        nodes = feats["node_id"].tolist()
+        edges = _knn_edges_from_features(feats, k=k_nn)
+        G.add_nodes_from(nodes)
+        G.add_edges_from(edges)
+        for n in nodes:
+            cluster_of[n] = cl
+
+    if G.number_of_nodes() == 0:
+        return go.Figure()
+
+    pos = nx.spring_layout(G, seed=42, k=None)
+
+    # palettes for clusters
+    palette = [
+        "#636EFA","#EF553B","#00CC96","#AB63FA",
+        "#FFA15A","#19D3F3","#B6E880","#FF6692",
+        "#FFA8B8","#B6A2DE"
+    ]
+    def col(c): return palette[int(c) % len(palette)]
+
+    dfp = enriched[enriched["period"] == p]
+    bet_map = {r["node_id"]: float(r.get("betweenness", 0.0)) for _, r in dfp.iterrows()}
+    sizes = []
+    colors = []
+    texts = []
+    xs, ys = [], []
+    for n in G.nodes():
+        x, y = pos[n]
+        xs.append(x); ys.append(y)
+        texts.append(f"{n} (cl {cluster_of.get(n,'?')})")
+        size = 10 + 30 * (bet_map.get(n, 0.0) / (max(bet_map.values()) + 1e-9)) if bet_map else 12
+        sizes.append(size)
+        colors.append(col(cluster_of.get(n, 0)))
+
+    edge_x, edge_y = [], []
+    for u, v in G.edges():
+        x0, y0 = pos[u]; x1, y1 = pos[v]
+        edge_x += [x0, x1, None]; edge_y += [y0, y1, None]
+    edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=1,color="#bbb"), hoverinfo="none", mode="lines", name="edges")
+
+    node_trace = go.Scatter(
+        x=xs, y=ys, mode="markers", hovertext=texts, hoverinfo="text",
+        marker=dict(size=sizes, color=colors, line=dict(width=0.5, color="#333"))
+    )
+
+    fig = go.Figure(data=[edge_trace, node_trace])
+    fig.update_layout(
+        title=f"{p} — kNN SNA (all clusters)",
+        margin=dict(l=0, r=0, t=32, b=0), showlegend=False, height=520,
+        xaxis=dict(visible=False), yaxis=dict(visible=False)
+    )
+    return fig
+
+# ---------- HTML utils for static pages ----------
+def fig_to_div(fig: go.Figure) -> str:
+    """Return a <div> with the figure, using CDN PlotlyJS, no full HTML boilerplate."""
+    return pio.to_html(fig, include_plotlyjs="cdn", full_html=False)
+
+def _period_filename(period: str) -> str:
+    return f"interactive_report_{period.replace(' ', '_')}.html"
+
+def generate_static_html_reports(
+    enriched: pd.DataFrame,
+    signals: pd.DataFrame,
+    node_metrics: pd.DataFrame,
+    org_trends: pd.DataFrame,
+    periods: list[str],
+    out_dir: str = STATIC_OUT_DIR
+):
+    os.makedirs(out_dir, exist_ok=True)
+
+    for p in periods:
+        try:
+            # KPIs
+            kpi = kpis_for_period(enriched, org_trends, p)
+
+            # Sentiments
+            sent_df = sentiment_counts_for_period(signals, p)
+            sent_html = sent_df.to_html(index=False) if not sent_df.empty else "<i>No sentiment data.</i>"
+
+            # Alerts
+            alerts_df = compute_alerts_for_period(enriched, p)
+            alerts_html = (
+                alerts_df[["type","node_id","details"]].to_html(index=False)
+                if not alerts_df.empty else "<i>No alerts.</i>"
+            )
+
+            # Bottlenecks
+            bott_df = top_bottlenecks_table(node_metrics if not node_metrics.empty else enriched, p)
+            bott_html = bott_df.to_html(index=False) if not bott_df.empty else "<i>No bottlenecks.</i>"
+
+            # Cluster pie
+            s = cluster_size_series(enriched, p)
+            if not s.empty:
+                pie = px.pie(values=s.values, names=[str(i) for i in s.index.tolist()], hole=0.45)
+                pie.update_traces(textposition="inside", textinfo="label+percent")
+                pie.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=360)
+                pie_div = fig_to_div(pie)
+            else:
+                pie_div = "<i>No clusters.</i>"
+
+            # All-clusters network (safe with tiny clusters now)
+            net_all = make_period_network_all_clusters(enriched, p, k_nn=3)
+            net_all_div = fig_to_div(net_all)
+
+            html_out = f"""<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>{APP_TITLE} — {p}</title>
+  <style>
+    body {{ font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial; margin: 22px; color: #111; }}
+    h1 {{ margin: 0 0 6px; }} h2 {{ margin: 20px 0 8px; }}
+    .muted {{ color:#666; font-size:12px; }}
+    .grid {{ display:grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 16px; }}
+    .card {{ border:1px solid #eee; border-radius:10px; padding:10px; background:#fafafa; }}
+    table {{ border-collapse: collapse; width: 100%; }}
+    th, td {{ border-bottom: 1px solid #eee; padding: 8px 6px; text-align: left; font-size: 13px; }}
+    th {{ background:#f6f6f6; }}
+  </style>
+</head>
+<body>
+  <h1>{APP_TITLE}</h1>
+  <div class="muted">Period: <b>{p}</b></div>
+
+  <h2>At a glance</h2>
+  <div class="grid">
+    <div class="card"><div class="muted">Nodes</div><div style="font-size:22px;font-weight:700">{kpi["nodes"]}</div></div>
+    <div class="card"><div class="muted">Edges (est.)</div><div style="font-size:22px;font-weight:700">{kpi["edges"]}</div></div>
+    <div class="card"><div class="muted">Clusters</div><div style="font-size:22px;font-weight:700">{kpi["clusters"]}</div></div>
+    <div class="card"><div class="muted">Betweenness Gini</div><div style="font-size:22px;font-weight:700">{kpi["gini"]:.2f}</div></div>
+  </div>
+
+  <h2>Sentiment counts</h2>
+  {sent_html}
+
+  <h2>Alerts</h2>
+  {alerts_html}
+
+  <h2>Top bottlenecks (by betweenness)</h2>
+  {bott_html}
+
+  <h2>Behavioural clusters</h2>
+  <div class="grid">
+    <div class="card">{pie_div}</div>
+    <div class="card">{net_all_div}</div>
+  </div>
+
+  <div class="muted" style="margin-top:14px">Source file: {os.path.basename(CSV_ENRICHED_JOINT) if os.path.exists(CSV_ENRICHED_JOINT) else os.path.basename(CSV_ENRICHED)}</div>
+</body>
+</html>"""
+
+            out_path = os.path.join(out_dir, f"interactive_report_{p.replace(' ', '_')}.html")
+            with open(out_path, "w", encoding="utf-8") as f:
+                f.write(html_out)
+            print(f"📝 Wrote static HTML → {out_path}")
+
+        except Exception as e:
+            # Log and continue with the next period
+            print(f"⚠️ Skipped {p} due to error: {e}")
+
 
 # --------------------------
 # Dash app
@@ -313,7 +485,7 @@ app.layout = html.Div([
     # KPI cards
     html.Div(id="kpi-cards", style={"display":"grid","gridTemplateColumns":"repeat(4, minmax(160px,1fr))","gap":"10px"}),
 
-    # Sentiment table (instead of bar)
+    # Sentiment table
     html.Div([
         html.H3("Sentiment counts (per period)"),
         dash_table.DataTable(
@@ -378,7 +550,6 @@ def update_period_view(period):
     if not period:
         return dash.no_update, [], [], []
 
-    # KPIs
     kpi = kpis_for_period(enriched, org_trends, period)
     cards = []
     for label, val in [("Nodes", kpi["nodes"]),
@@ -390,15 +561,12 @@ def update_period_view(period):
             html.Div(str(val), style={"fontSize":"22px","fontWeight":700})
         ], style={"border":"1px solid #eee","borderRadius":"10px","padding":"10px","background":"#fafafa"}))
 
-    # Sentiment table
     sent_df = sentiment_counts_for_period(signals, period)
     sent_data = sent_df.to_dict("records") if not sent_df.empty else []
 
-    # Alerts (recompute from enriched)
     alerts_df = compute_alerts_for_period(enriched, period)
     alerts_data = alerts_df[["type","node_id","details"]].to_dict("records") if not alerts_df.empty else []
 
-    # Top bottlenecks
     bott_df = top_bottlenecks_table(node_metrics if not node_metrics.empty else enriched, period)
     bott_data = bott_df.to_dict("records") if not bott_df.empty else []
 
@@ -451,17 +619,10 @@ def update_clusters(period, click):
         fig.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=320)
         return fig, html.Div("No clusters for this period.", style={"color":"#666"})
 
-    # Pie chart (clickable)
-    fig = px.pie(
-        values=s.values,
-        names=[str(i) for i in s.index.tolist()],
-        title=None,
-        hole=0.45
-    )
+    fig = px.pie(values=s.values, names=[str(i) for i in s.index.tolist()], hole=0.45)
     fig.update_traces(textposition="inside", textinfo="label+percent")
     fig.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=360)
 
-    # Which cluster selected?
     selected = None
     if click and click.get("points"):
         try:
@@ -475,7 +636,6 @@ def update_clusters(period, click):
     if selected is not None:
         nodes_df = nodes_for_cluster(enriched, period, selected)
         right_children.append(html.Div(f"Cluster {selected} — {len(nodes_df)} nodes", style={"fontWeight":600,"margin":"6px 0"}))
-        # Nodes table
         if not nodes_df.empty:
             right_children.append(dash_table.DataTable(
                 columns=[{"name": c, "id": c} for c in nodes_df.columns],
@@ -486,7 +646,6 @@ def update_clusters(period, click):
             ))
         else:
             right_children.append(html.Div(f"No nodes for cluster {selected}.", style={"color":"#666"}))
-        # SNA network (kNN)
         right_children.append(html.Div(style={"height":"8px"}))
         right_children.append(dcc.Graph(
             figure=make_cluster_network_figure(enriched, period, selected, k_nn=3),
@@ -500,4 +659,19 @@ def update_clusters(period, click):
 # Main
 # --------------------------
 if __name__ == "__main__":
+    # 1) Generate static HTML pages (one per period)
+    try:
+        print(f"📁 Generating static HTML pages in: {STATIC_OUT_DIR}")
+        generate_static_html_reports(
+            enriched=enriched,
+            signals=signals,
+            node_metrics=node_metrics if not node_metrics.empty else enriched,
+            org_trends=org_trends,
+            periods=periods,
+            out_dir=STATIC_OUT_DIR
+        )
+    except Exception as e:
+        print(f"⚠️ Static HTML generation skipped due to error: {e}")
+
+    # 2) Run interactive Dash app
     app.run(debug=True, host="127.0.0.1", port=8050)
