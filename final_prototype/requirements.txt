@@ -1,0 +1,14 @@
+Flask
+dash
+faker
+ipython
+joblib
+lxml
+matplotlib
+networkx
+numpy
+pandas
+plotly
+pyngrok
+spacy
+waitress
