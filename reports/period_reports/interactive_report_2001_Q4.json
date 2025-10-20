@@ -1,0 +1,13 @@
+{
+  "period": "2001 Q4",
+  "html": "c:\\Swinburne University\\Technology Innovation Research and Project\\project\\docker-testing\\reports\\period_reports\\interactive_report_2001_Q4.html",
+  "json": "c:\\Swinburne University\\Technology Innovation Research and Project\\project\\docker-testing\\reports\\period_reports\\interactive_report_2001_Q4.json",
+  "alerts": 3,
+  "betweenness_gini": 0.9582376593541322,
+  "cluster_labels": {
+    "0": "Small-talk / casual reconnect → low-stakes chatter",
+    "1": "Leadership announcements & management changes → executive / structural updates",
+    "2": "Logistics & coordination → operations / scheduling",
+    "3": "Broader political / external commentary → off-topic / culture"
+  }
+}

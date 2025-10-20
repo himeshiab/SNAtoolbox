@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d0" for="edge" attr.name="weight" attr.type="long" />
+  <graph edgedefault="directed">
+    <node id="U_7a5c17d899@D_ca8c2269.example" />
+    <node id="U_2183ed8d98@D_5bb0eb08.example" />
+    <node id="U_c39de92bf6@D_ca8c2269.example" />
+    <node id="U_d45db3d4f3@D_f5d71342.example" />
+    <node id="U_861aaaf31b@D_ca8c2269.example" />
+    <node id="U_012df70119@D_92b12e6f.example" />
+    <node id="U_14a9bf825c@D_92b12e6f.example" />
+    <node id="U_8b82cc89ec@D_bcc4374d.example" />
+    <node id="U_b638a35224@D_becfe849.example" />
+    <node id="U_9eb8ce4d21@D_ca8c2269.example" />
+    <node id="U_ec74269e8b@D_75d65479.example" />
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_2183ed8d98@D_5bb0eb08.example">
+      <data key="d0">6</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_c39de92bf6@D_ca8c2269.example">
+      <data key="d0">3</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_d45db3d4f3@D_f5d71342.example">
+      <data key="d0">3</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_9eb8ce4d21@D_ca8c2269.example">
+      <data key="d0">4</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_ec74269e8b@D_75d65479.example">
+      <data key="d0">4</data>
+    </edge>
+    <edge source="U_861aaaf31b@D_ca8c2269.example" target="U_012df70119@D_92b12e6f.example">
+      <data key="d0">5</data>
+    </edge>
+    <edge source="U_861aaaf31b@D_ca8c2269.example" target="U_14a9bf825c@D_92b12e6f.example">
+      <data key="d0">5</data>
+    </edge>
+    <edge source="U_861aaaf31b@D_ca8c2269.example" target="U_8b82cc89ec@D_bcc4374d.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_861aaaf31b@D_ca8c2269.example" target="U_b638a35224@D_becfe849.example">
+      <data key="d0">1</data>
+    </edge>
+  </graph>
+</graphml>

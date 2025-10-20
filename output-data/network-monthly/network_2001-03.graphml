@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d0" for="edge" attr.name="weight" attr.type="long" />
+  <graph edgedefault="directed">
+    <node id="U_69fbd8c73c@D_ca8c2269.example" />
+    <node id="U_bd8fe10f53@D_9c664540.example" />
+    <node id="U_6b3ca62220@D_ca8c2269.example" />
+    <node id="U_7d1869806c@D_ca8c2269.example" />
+    <node id="U_7a5c17d899@D_ca8c2269.example" />
+    <node id="U_ee63bd53bf@D_7dea5929.example" />
+    <node id="U_83354e03d5@D_401d64d7.example" />
+    <node id="U_4e8815cc03@D_becfe849.example" />
+    <node id="U_c39de92bf6@D_ca8c2269.example" />
+    <node id="U_0b33f630a3@D_b638518a.example" />
+    <edge source="U_69fbd8c73c@D_ca8c2269.example" target="U_bd8fe10f53@D_9c664540.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_6b3ca62220@D_ca8c2269.example" target="U_7d1869806c@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_ee63bd53bf@D_7dea5929.example">
+      <data key="d0">4</data>
+    </edge>
+    <edge source="U_83354e03d5@D_401d64d7.example" target="U_4e8815cc03@D_becfe849.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_83354e03d5@D_401d64d7.example" target="U_83354e03d5@D_401d64d7.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_0b33f630a3@D_b638518a.example">
+      <data key="d0">4</data>
+    </edge>
+  </graph>
+</graphml>

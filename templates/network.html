@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section>
+  <h2 class="section-title">Network Explorer</h2>
+  <div class="card-grid two-col network-layout">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">Graph canvas</p>
+        </div>
+        <span class="badge">Live</span>
+      </div>
+      <div class="network-canvas plotly-canvas" role="img" aria-label="Network graph placeholder">
+        {% if graph_canvas_html %}
+        {{ graph_canvas_html | safe }}
+        {% else %}
+        <svg viewBox="0 0 440 360">
+          <g stroke="#cbd5f5" stroke-width="1.2" opacity="0.9">
+            <line x1="110" y1="90" x2="220" y2="60" />
+            <line x1="220" y1="60" x2="340" y2="110" />
+            <line x1="340" y1="110" x2="310" y2="240" />
+            <line x1="310" y1="240" x2="160" y2="280" />
+            <line x1="160" y1="280" x2="70" y2="200" />
+            <line x1="70" y1="200" x2="110" y2="90" />
+            <line x1="110" y1="90" x2="310" y2="240" />
+            <line x1="220" y1="60" x2="160" y2="280" />
+          </g>
+          <g fill="#111827">
+            <circle cx="110" cy="90" r="15" />
+            <circle cx="220" cy="60" r="15" />
+            <circle cx="340" cy="110" r="15" />
+            <circle cx="310" cy="240" r="15" />
+            <circle cx="160" cy="280" r="15" />
+            <circle cx="70" cy="200" r="15" />
+            <circle cx="200" cy="200" r="15" />
+          </g>
+        </svg>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-column">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Quarterly Metrics</p>
+            <p class="card-subtitle">network-wide snapshot</p>
+          </div>
+          <span class="badge">Auto</span>
+        </div>
+        {% if inspector_metrics %}
+        <div class="inspector-grid">
+          <div class="inspector-metric">
+            <span class="inspector-label">Nodes</span>
+            <span class="metric-value">{{ inspector_metrics.nodes }}</span>
+          </div>
+          <div class="inspector-metric">
+            <span class="inspector-label">Edges</span>
+            <span class="metric-value">{{ inspector_metrics.edges }}</span>
+          </div>
+          <div class="inspector-metric">
+            <span class="inspector-label">Density</span>
+            <span class="metric-value">{{ inspector_metrics.density | round(3) }}</span>
+          </div>
+          <div class="inspector-metric">
+            <span class="inspector-label">Clustering</span>
+            <span class="metric-value">{{ inspector_metrics.clustering | round(3) }}</span>
+          </div>
+          <div class="inspector-metric">
+            <span class="inspector-label">Max degree</span>
+            <span class="metric-value">{{ inspector_metrics.degree | round(2) }}</span>
+          </div>
+          <div class="inspector-metric">
+            <span class="inspector-label">Max betweenness</span>
+            <span class="metric-value">{{ inspector_metrics.betweenness | round(3) }}</span>
+          </div>
+        </div>
+        {% else %}
+        <p class="small-text muted">Metrics unavailable for the selected period.</p>
+        {% endif %}
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Node Metrics</p>
+            <p class="card-subtitle">{{ node_metrics_period or 'No period selected' }}</p>
+          </div>
+        </div>
+        {% if node_metrics_error %}
+        <p class="inline-warning">{{ node_metrics_error }}</p>
+        {% endif %}
+        {% if node_metrics_preview %}
+        <div class="node-metrics-preview-card modal-trigger"
+             data-modal-target="#modal-node-metrics"
+             role="button"
+             tabindex="0"
+             aria-haspopup="dialog"
+             aria-controls="modal-node-metrics">
+          <ul class="node-metrics-preview">
+            {% for item in node_metrics_preview %}
+            <li class="node-metrics-row">
+              <span class="mono">{{ item.node }}</span>
+              {% if item.community and item.community != '—' %}
+              <span class="badge">Comm. {{ item.community }}</span>
+              {% endif %}
+              {% if item.degree and item.degree != '—' %}
+              <span class="badge">Deg. {{ item.degree }}</span>
+              {% endif %}
+              {% if item.betweenness and item.betweenness != '—' %}
+              <span class="badge">Bet. {{ item.betweenness }}</span>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          <p class="small-text muted">Click to review the full node metrics table.</p>
+        </div>
+        {% elif not node_metrics_error %}
+        <p class="muted">Node metrics will appear once analytics are connected.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+<div class="modal" id="modal-node-metrics" aria-hidden="true" tabindex="-1">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-node-metrics-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Close dialog">&times;</button>
+    <h3 class="modal-title" id="modal-node-metrics-title">Node Metrics — {{ node_metrics_period or 'All periods' }}</h3>
+    {% if node_metrics_error %}
+    <p class="inline-warning">{{ node_metrics_error }}</p>
+    {% endif %}
+    {% if node_metrics_all %}
+    <div class="modal-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Node</th>
+            <th scope="col">Degree</th>
+            <th scope="col">In degree</th>
+            <th scope="col">Out degree</th>
+            <th scope="col">Betweenness</th>
+            <th scope="col">Eigenvector</th>
+            <th scope="col">Clustering</th>
+            <th scope="col">Community</th>
+            <th scope="col">Msgs sent</th>
+            <th scope="col">Msgs recv</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in node_metrics_all %}
+          <tr>
+            <td class="mono">{{ row.node }}</td>
+            <td>{{ row.degree }}</td>
+            <td>{{ row.in_degree }}</td>
+            <td>{{ row.out_degree }}</td>
+            <td>{{ row.betweenness }}</td>
+            <td>{{ row.eigenvector }}</td>
+            <td>{{ row.clustering }}</td>
+            <td>{{ row.community }}</td>
+            <td>{{ row.msgs_sent }}</td>
+            <td>{{ row.msgs_recv }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif not node_metrics_error %}
+    <p class="muted">No node metrics rows found.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

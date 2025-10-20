@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section>
+  <h2 class="section-title">Admin Console</h2>
+  <div class="admin-module-grid">
+    {% for module in admin_modules %}
+    <div class="card admin-module" data-module-card>
+      <div class="card-header">
+        <div>
+          <p class="card-title">{{ module.title }}</p>
+          <p class="card-subtitle">{{ module.subtitle }}</p>
+        </div>
+      </div>
+      <button type="button"
+              class="btn admin-trigger"
+              data-module="{{ module.key }}"
+              data-label="{{ module.title }}"
+              {% if module.disabled %}disabled{% endif %}>
+        {{ module.cta }}
+      </button>
+      {% if module.helper %}
+      <p class="small-text muted">{{ module.helper }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <div class="card cli-card">
+    <div class="card-header">
+      <div>
+        <p class="card-title">CLI output</p>
+        <p class="card-subtitle">module logs &amp; previews</p>
+      </div>
+      <span class="badge" data-cli-status>Idle</span>
+    </div>
+    <div class="cli-preview" data-cli-preview>
+      <p class="muted">Select a module above to view its output.</p>
+    </div>
+    <pre class="log" data-cli-log></pre>
+  </div>
+</section>
+{% endblock %}

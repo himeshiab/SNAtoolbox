@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+{% set density = metrics.density if metrics and 'density' in metrics else None %}
+{% set clusters = metrics.clusters if metrics and 'clusters' in metrics else None %}
+{% set nodes = metrics.nodes if metrics and 'nodes' in metrics else None %}
+{% set edges = metrics.edges if metrics and 'edges' in metrics else None %}
+
+<section>
+  <h2 class="section-title">Collaboration Pulse</h2>
+  <div class="card-grid kpi-grid">
+    <div class="card metric-card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">Density</p>
+          <p class="card-subtitle">Unique edges</p>
+        </div>
+      </div>
+      <div class="metric-value">{{ "{:.3f}".format(density) if density is not none else "—" }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">Clusters</p>
+          <p class="card-subtitle">Average clustering</p>
+        </div>
+      </div>
+      <div class="metric-value">{{ "{:.3f}".format(clusters) if clusters is not none else "—" }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">Nodes</p>
+          <p class="card-subtitle">Active participants</p>
+        </div>
+      </div>
+      <div class="metric-value">{{ "{:,}".format(nodes) if nodes is not none else "—" }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">Edges</p>
+          <p class="card-subtitle">Observed links</p>
+        </div>
+      </div>
+      <div class="metric-value">{{ "{:,}".format(edges) if edges is not none else "—" }}</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="card-grid network-layout">
+    <div class="card network-card">
+      <div class="card-header">
+        <div>
+          <p class="card-title">Network Snapshot</p>
+        </div>
+      </div>
+      <div class="network-canvas plotly-canvas" role="img" aria-label="Network graph placeholder">
+        {% if network_snapshot_html %}
+        {{ network_snapshot_html | safe }}
+        {% else %}
+        <svg viewBox="0 0 420 360">
+          <g stroke="#cbd5f5" stroke-width="1.2" opacity="0.8">
+            <line x1="70" y1="120" x2="180" y2="60" />
+            <line x1="180" y1="60" x2="320" y2="120" />
+            <line x1="320" y1="120" x2="260" y2="260" />
+            <line x1="260" y1="260" x2="120" y2="280" />
+            <line x1="120" y1="280" x2="70" y2="120" />
+            <line x1="70" y1="120" x2="260" y2="260" />
+            <line x1="180" y1="60" x2="120" y2="280" />
+          </g>
+          <g fill="#111827">
+            <circle cx="70" cy="120" r="16" />
+            <circle cx="180" cy="60" r="16" />
+            <circle cx="320" cy="120" r="16" />
+            <circle cx="260" cy="260" r="16" />
+            <circle cx="120" cy="280" r="16" />
+            <circle cx="220" cy="190" r="16" />
+          </g>
+        </svg>
+        {% endif %}
+      </div>
+    </div>
+    <div class="stack-column">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Top Bottlenecks</p>
+            <p class="card-subtitle">Betweenness spotlight</p>
+          </div>
+        </div>
+        {% if bottleneck_error %}
+        <p class="inline-warning">{{ bottleneck_error }}</p>
+        {% endif %}
+        {% if bottlenecks %}
+        <ul class="bottleneck-list">
+          {% for item in bottlenecks %}
+          <li class="bottleneck-item">
+            <span class="badge bottleneck-rank">#{{ loop.index }}</span>
+            <div class="bottleneck-body">
+              <p class="bottleneck-node">{{ item.node }}</p>
+              <div class="bottleneck-meta">
+                <span class="badge">Betw. {{ item.betweenness }}</span>
+                <span class="badge">Deg. {{ item.degree }}</span>
+                <span class="badge">Comm. {{ item.community }}</span>
+              </div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% elif not bottleneck_error %}
+        <p class="muted">No bottlenecks reported for this period.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

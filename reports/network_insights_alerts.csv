@@ -1,0 +1,11 @@
+period,type,node_id,score,details
+2000 Q2,org_bottleneck_concentration,,0.8999999999999999,High betweenness concentration (Gini=0.90) → single points of failure risk
+2000 Q3,org_bottleneck_concentration,,0.8684027777777779,High betweenness concentration (Gini=0.87) → single points of failure risk
+2000 Q4,org_bottleneck_concentration,,0.8619014573213046,High betweenness concentration (Gini=0.86) → single points of failure risk
+2001 Q1,org_bottleneck_concentration,,0.9516806722689073,High betweenness concentration (Gini=0.95) → single points of failure risk
+2001 Q2,org_bottleneck_concentration,,0.943493844475612,High betweenness concentration (Gini=0.94) → single points of failure risk
+2001 Q3,org_bottleneck_concentration,,0.9674605255197721,High betweenness concentration (Gini=0.97) → single points of failure risk
+2001 Q4,disengagement_risk,u_469c88fd77@d_e974e52d.example,1.7320508075688772,Disengagement spike (z=1.73) with low connectivity (degree_z=-0.95)
+2001 Q4,leader_overload_risk,u_469c88fd77@d_e974e52d.example,1.7320508075688772,Top influence (rank≤10) with stress spike (z=1.73)
+2001 Q4,org_bottleneck_concentration,,0.9582376593541322,High betweenness concentration (Gini=0.96) → single points of failure risk
+2002 Q1,org_bottleneck_concentration,,0.9441974515970288,High betweenness concentration (Gini=0.94) → single points of failure risk

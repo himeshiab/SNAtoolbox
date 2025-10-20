@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title or "SNA Dashboard" }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="{{ asset_url('styles.css') }}" rel="stylesheet">
+</head>
+<body class="app-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="channel-toggles">
+        <label class="toggle">
+          <input type="checkbox" checked>
+          <span class="track"><span class="thumb"></span></span>
+          <span class="label">Email</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox">
+          <span class="track"><span class="thumb"></span></span>
+          <span class="label">GitHub</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox">
+          <span class="track"><span class="thumb"></span></span>
+          <span class="label">Meetings</span>
+        </label>
+      </div>
+      <div class="divider"></div>
+      <div class="privacy">
+        <span class="privacy-label">Privacy level</span>
+        <input type="range" min="0" max="2" value="2" step="1" data-privacy-range>
+        <span class="badge" data-privacy-label>Hashed</span>
+      </div>
+    </div>
+  </header>
+  <div class="app-body{% if hide_filters %} is-filterless{% endif %}">
+    <aside class="sidebar">
+      <div class="brand">SNA Toolbox</div>
+      {% set current = request.endpoint %}
+      <nav class="nav">
+        <a href="{{ url_for('home') }}" class="nav-link {% if current == 'home' %}is-active{% endif %}">
+          <span class="nav-icon">◧</span> Overview
+        </a>
+        <a href="{{ url_for('network') }}" class="nav-link {% if current == 'network' %}is-active{% endif %}">
+          <span class="nav-icon">◎</span> Network Explorer
+        </a>
+        <a href="{{ url_for('org_insights') }}" class="nav-link {% if current == 'org_insights' %}is-active{% endif %}">
+          <span class="nav-icon">▤</span> Insights &amp; Alerts
+        </a>
+        <a href="{{ url_for('preprocessing') }}" class="nav-link {% if current == 'preprocessing' %}is-active{% endif %}">
+          <span class="nav-icon">⚙</span> Admin Console
+        </a>
+      </nav>
+      <div class="handoff-note">
+        <h4>Team 02</h4>
+        <p>Himeshi Abeysekara 105108297<br>
+        Indradi Lukman 105528361<br>
+        Junjie Wu 104671921<br>
+        Shouyu Li 103801905<br>
+        Devrajsinh Vashi 105089046</p>
+      </div>
+    </aside>
+    {% if not hide_filters %}
+    <aside class="filter-panel">
+      {% block filters %}
+      <div class="panel-section">
+        <h3>Filters</h3>
+        {% if period_options %}
+        <form method="get" class="filters-form">
+          <label class="field">
+            <span>Period</span>
+            <select name="period" onchange="this.form.submit()">
+              {% for period in period_options %}
+              <option value="{{ period }}" {% if period == selected_period %}selected{% endif %}>{{ period }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <a href="{{ request.path }}" class="btn btn-ghost w-full">Reset</a>
+        </form>
+        {% else %}
+        <p class="small-text muted">No periods available.</p>
+        {% endif %}
+      </div>
+      <div class="panel-section" aria-labelledby="filters-note-title">
+        <h3 id="filters-note-title">Insights Alerts</h3>
+        {% if alerts %}
+        <div class="panel-alerts">
+          {% for alert in alerts %}
+          <div class="insight-block">
+            <p class="insight-title">{{ alert.title }}</p>
+            {% if alert.description %}
+            <p class="insight-description">{{ alert.description }}</p>
+            {% endif %}
+            {% if alert.node %}
+            <p class="insight-node">Node: {{ alert.node }}</p>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="small-text">Use period snapshots to review alerts and bottlenecks for each quarter.</p>
+        {% endif %}
+      </div>
+      {% endblock %}
+    </aside>
+    {% endif %}
+    <main class="content" role="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>© Team 02 – SNA Dashboard</span>
+      <span>Frame: 1440px · Margin 32px · Gutters 24px</span>
+      <span>Type scale: 28 / 22 / 18 / 16 / 14</span>
+    </div>
+  </footer>
+  <script src="{{ asset_url('app.js') }}"></script>
+</body>
+</html>

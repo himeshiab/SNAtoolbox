@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block filters %}
+<div class="panel-section">
+  <h3>Filters</h3>
+  {% if period_options %}
+  <form method="get" class="filters-form">
+    <label class="field">
+      <span>Period</span>
+      <select name="period" onchange="this.form.submit()">
+        {% for period in period_options %}
+        <option value="{{ period }}" {% if period == selected_period %}selected{% endif %}>{{ period }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <a href="{{ request.path }}" class="btn btn-ghost w-full">Reset</a>
+  </form>
+  {% else %}
+  <p class="small-text muted">No periods available.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<section>
+  <h2 class="section-title">Insights &amp; Alerts</h2>
+  <div class="insights-grid">
+    <div class="insights-main">
+      <div class="card alerts-panel">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Alerts</p>
+            <p class="card-subtitle">prioritised by period selection</p>
+          </div>
+        </div>
+        {% if alerts %}
+        <div class="alerts-list">
+          {% for alert in alerts %}
+          <div class="insight-block alert-entry">
+            <p class="insight-title">{{ alert.title }}</p>
+            {% if alert.description %}
+            <p class="insight-description">{{ alert.description }}</p>
+            {% endif %}
+            {% if alert.node %}
+            <p class="insight-node">Node: {{ alert.node }}</p>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted">No alerts recorded for this period.</p>
+        {% endif %}
+      </div>
+
+      <div class="card behaviour-panel">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Behaviour Clusters</p>
+          </div>
+        </div>
+        <div class="cluster-graph" role="img" aria-label="Behaviour cluster network preview">
+          {% if cluster_graph_html %}
+          <div class="cluster-embed">{{ cluster_graph_html | safe }}</div>
+          {% else %}
+          <p class="muted">Cluster graph not available for this period.</p>
+          {% endif %}
+        </div>
+        {% if behaviour_clusters %}
+        <div class="cluster-highlight">
+          <span class="badge">{{ behaviour_clusters[0].cluster }}</span>
+          <span class="cluster-highlight-label">{{ behaviour_clusters[0].label }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card behaviour-panel">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Behaviour Clusters (by nodes)</p>
+          </div>
+        </div>
+        <div class="cluster-pie">
+          {% if cluster_composition_html %}
+          <div class="cluster-embed">{{ cluster_composition_html | safe }}</div>
+          {% else %}
+          <p class="muted">Cluster composition visual not available for this period.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="insights-side">
+      <div class="card metrics-card">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Quarterly Metrics</p>
+            <p class="card-subtitle">report highlights</p>
+          </div>
+        </div>
+        {% if report_metrics %}
+        <dl class="metric-summary">
+          <div class="metric-item">
+            <dt>Nodes</dt>
+            <dd>{{ report_metrics.get('nodes', '—') }}</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Edges</dt>
+            <dd>{{ report_metrics.get('edges', '—') }}</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Clusters</dt>
+            <dd>{{ report_metrics.get('clusters', '—') }}</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Betweenness Gini</dt>
+            {% set gini = report_metrics.get('betweenness_gini') %}
+            <dd>{{ gini|round(3) if gini is not none else '—' }}</dd>
+          </div>
+        </dl>
+        {% else %}
+        <p class="muted">Connect the executive report to surface quarterly metrics.</p>
+        {% endif %}
+      </div>
+
+      <div class="card bottlenecks-card modal-trigger"
+           data-modal-target="#modal-bottlenecks"
+           role="button"
+           tabindex="0"
+           aria-haspopup="dialog"
+           aria-controls="modal-bottlenecks">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Top Bottlenecks</p>
+            <p class="card-subtitle">by betweenness change</p>
+          </div>
+        </div>
+        {% if bottleneck_error %}
+        <p class="inline-warning">{{ bottleneck_error }}</p>
+        {% endif %}
+        {% if bottlenecks %}
+        <ul class="bottleneck-list">
+          {% for item in bottlenecks %}
+          <li class="bottleneck-item">
+            <span class="badge bottleneck-rank">#{{ loop.index }}</span>
+            <div class="bottleneck-body">
+              <p class="bottleneck-node">{{ item.node }}</p>
+              <div class="bottleneck-meta">
+                <span class="badge">Degree {{ item.degree }}</span>
+                <span class="badge">Betweenness {{ item.betweenness }}</span>
+                <span class="badge">Community {{ item.community }}</span>
+              </div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% elif not bottleneck_error %}
+        <p class="muted">No bottlenecks reported for this period.</p>
+        {% endif %}
+        <p class="small-text muted">Click to review the full bottleneck table.</p>
+      </div>
+
+      <div class="card modal-trigger"
+           data-modal-target="#modal-sentiment"
+           role="button"
+           tabindex="0"
+           aria-haspopup="dialog"
+           aria-controls="modal-sentiment">
+        <div class="card-header">
+          <div>
+            <p class="card-title">Sentiment Count</p>
+            <p class="card-subtitle">report snapshot</p>
+          </div>
+        </div>
+        {% if sentiment_preview %}
+        <ul class="sentiment-list">
+          {% for item in sentiment_preview %}
+          <li><span>{{ item.signal }}</span><span class="badge">{{ item.count }}</span></li>
+          {% endfor %}
+        </ul>
+        <p class="small-text muted">Click to view all sentiment counts.</p>
+        {% else %}
+        <p class="muted">Connect sentiment analytics to populate counts.</p>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="modal-bottlenecks" aria-hidden="true" tabindex="-1">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-bottlenecks-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Close dialog">&times;</button>
+    <h3 class="modal-title" id="modal-bottlenecks-title">All Top Bottlenecks</h3>
+    {% if bottleneck_error %}
+    <p class="inline-warning">{{ bottleneck_error }}</p>
+    {% endif %}
+    {% if bottlenecks_all %}
+    <div class="modal-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Node</th>
+            <th scope="col">Betweenness</th>
+            <th scope="col">Degree</th>
+            <th scope="col">Community</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in bottlenecks_all %}
+          <tr>
+            <td>#{{ loop.index }}</td>
+            <td class="mono">{{ item.node }}</td>
+            <td>{{ item.betweenness }}</td>
+            <td>{{ item.degree }}</td>
+            <td>{{ item.community }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No bottlenecks captured for this period.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="modal" id="modal-sentiment" aria-hidden="true" tabindex="-1">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-sentiment-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Close dialog">&times;</button>
+    <h3 class="modal-title" id="modal-sentiment-title">Sentiment Counts</h3>
+    {% if sentiment_counts %}
+    <div class="modal-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Signal</th>
+            <th scope="col">Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in sentiment_counts %}
+          <tr>
+            <td class="mono">{{ item.signal }}</td>
+            <td>{{ item.count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">Sentiment analytics not yet available for this period.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

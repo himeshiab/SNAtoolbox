@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d0" for="edge" attr.name="weight" attr.type="long" />
+  <graph edgedefault="directed">
+    <node id="U_1cc3307785@D_a2bc8cb8.example" />
+    <node id="U_7a5c17d899@D_ca8c2269.example" />
+    <node id="U_32c486d43e@D_ca8c2269.example" />
+    <node id="U_9705429f94@D_ca8c2269.example" />
+    <node id="U_2183ed8d98@D_5bb0eb08.example" />
+    <node id="U_9f79a100a3@D_904c377b.example" />
+    <node id="U_9541539c2f@D_ca8c2269.example" />
+    <node id="U_24b90020dc@D_ca8c2269.example" />
+    <node id="U_d21d89174b@D_19636faa.example" />
+    <node id="U_b6d3707fb1@D_ca8c2269.example" />
+    <node id="U_c19069206e@D_ca8c2269.example" />
+    <node id="U_c39de92bf6@D_ca8c2269.example" />
+    <node id="U_ec74269e8b@D_75d65479.example" />
+    <node id="U_fd6df099d5@D_ca8c2269.example" />
+    <node id="U_f826ba5d76@D_ca8c2269.example" />
+    <node id="U_fd956db2f9@D_19636faa.example" />
+    <node id="U_2bf386d49c@D_19636faa.example" />
+    <edge source="U_1cc3307785@D_a2bc8cb8.example" target="U_7a5c17d899@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_2183ed8d98@D_5bb0eb08.example">
+      <data key="d0">3</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_9f79a100a3@D_904c377b.example">
+      <data key="d0">3</data>
+    </edge>
+    <edge source="U_32c486d43e@D_ca8c2269.example" target="U_9705429f94@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_9705429f94@D_ca8c2269.example" target="U_24b90020dc@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_9705429f94@D_ca8c2269.example" target="U_d21d89174b@D_19636faa.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_9541539c2f@D_ca8c2269.example" target="U_9705429f94@D_ca8c2269.example">
+      <data key="d0">2</data>
+    </edge>
+    <edge source="U_b6d3707fb1@D_ca8c2269.example" target="U_9541539c2f@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_c19069206e@D_ca8c2269.example" target="U_9705429f94@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_7a5c17d899@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_ec74269e8b@D_75d65479.example">
+      <data key="d0">4</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_fd6df099d5@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_f826ba5d76@D_ca8c2269.example" target="U_9705429f94@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_fd956db2f9@D_19636faa.example" target="U_2bf386d49c@D_19636faa.example">
+      <data key="d0">1</data>
+    </edge>
+  </graph>
+</graphml>

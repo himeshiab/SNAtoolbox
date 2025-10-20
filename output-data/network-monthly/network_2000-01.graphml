@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d0" for="edge" attr.name="weight" attr.type="long" />
+  <graph edgedefault="directed">
+    <node id="U_297f5e115e@D_750f7bb7.example" />
+    <node id="U_cec693a746@D_becfe849.example" />
+    <node id="U_9c0530b754@D_30fb1c88.example" />
+    <node id="U_d6ab34eb3e@D_30fb1c88.example" />
+    <node id="U_c39de92bf6@D_ca8c2269.example" />
+    <node id="U_7d6a73aa0b@D_6025694d.example" />
+    <edge source="U_297f5e115e@D_750f7bb7.example" target="U_cec693a746@D_becfe849.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_9c0530b754@D_30fb1c88.example" target="U_d6ab34eb3e@D_30fb1c88.example">
+      <data key="d0">3</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_7d6a73aa0b@D_6025694d.example">
+      <data key="d0">4</data>
+    </edge>
+  </graph>
+</graphml>

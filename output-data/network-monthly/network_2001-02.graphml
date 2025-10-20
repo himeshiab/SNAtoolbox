@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d0" for="edge" attr.name="weight" attr.type="long" />
+  <graph edgedefault="directed">
+    <node id="U_0f7dec6ece@D_1c9b1bd4.example" />
+    <node id="U_02e914208a@D_1c9b1bd4.example" />
+    <node id="U_4b2aa606e6@D_ca8c2269.example" />
+    <node id="U_9abbdcd297@D_686565c3.example" />
+    <node id="U_61ce95c431@D_059783ae.example" />
+    <node id="U_7a5c17d899@D_ca8c2269.example" />
+    <node id="U_064cd66f0e@D_5e54b753.example" />
+    <node id="U_f8fcfcd45e@D_6649c2f5.example" />
+    <node id="U_bea291fc3c@D_8627694e.example" />
+    <node id="U_c39de92bf6@D_ca8c2269.example" />
+    <node id="U_469c88fd77@D_e974e52d.example" />
+    <node id="U_a6e43fc5ea@D_6f3cc8a4.example" />
+    <edge source="U_0f7dec6ece@D_1c9b1bd4.example" target="U_02e914208a@D_1c9b1bd4.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_4b2aa606e6@D_ca8c2269.example" target="U_9abbdcd297@D_686565c3.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_61ce95c431@D_059783ae.example" target="U_61ce95c431@D_059783ae.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_064cd66f0e@D_5e54b753.example">
+      <data key="d0">6</data>
+    </edge>
+    <edge source="U_7a5c17d899@D_ca8c2269.example" target="U_f8fcfcd45e@D_6649c2f5.example">
+      <data key="d0">3</data>
+    </edge>
+    <edge source="U_bea291fc3c@D_8627694e.example" target="U_7a5c17d899@D_ca8c2269.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_469c88fd77@D_e974e52d.example">
+      <data key="d0">1</data>
+    </edge>
+    <edge source="U_c39de92bf6@D_ca8c2269.example" target="U_a6e43fc5ea@D_6f3cc8a4.example">
+      <data key="d0">4</data>
+    </edge>
+  </graph>
+</graphml>
