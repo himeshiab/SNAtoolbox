@@ -1,0 +1,11 @@
+numpy
+pandas
+matplotlib
+scikit-learn
+networkx
+spacy
+transformers
+iterative-stratification
+jinja2
+tqdm
+sentencepiece
